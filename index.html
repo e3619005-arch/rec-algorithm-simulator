@@ -256,7 +256,7 @@ h1 em{ font-style:italic; color:var(--blue); }
 .m-delta.down{ color:var(--down); background:rgba(255,48,64,.1); }
 .m-delta.pop{ animation:pop .4s ease; }
 
-.dock-charts{ display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+.dock-charts{ display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; }
 .chart-card{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 12px 10px; position:relative; overflow:visible; }
 .chart-head{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
 .chart-head b{ font-size:13px; }
@@ -266,6 +266,8 @@ h1 em{ font-style:italic; color:var(--blue); }
 .chart-svg{ width:100%; height:auto; display:block; }
 .ch-grid{ stroke:var(--line); stroke-width:1; }
 .ch-label{ fill:var(--muted); font-size:9px; font-family:var(--font-mono); text-anchor:end; }
+.ch-xlabel{ fill:var(--muted); font-size:8px; font-family:var(--font-mono); }
+.ch-axisnote{ fill:var(--muted); font-size:7.5px; font-family:var(--font-mono); opacity:.75; }
 .ch-line{ fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 .chart-hint{ position:absolute; left:12px; right:12px; top:calc(100% + 8px); background:var(--elev); color:var(--text); border:1px solid var(--line-2); border-radius:10px; padding:9px 12px; font-size:12.5px; line-height:1.45; box-shadow:0 10px 24px rgba(0,0,0,.4); z-index:10; opacity:0; transform:translateY(-6px); animation:hintIn .35s ease forwards; }
@@ -1271,7 +1273,7 @@ function renderDockRows(changedTag, delta){
 }
 
 const chartRefs = {};
-const CH = { W:220, H:92, padL:24, padR:8, padT:8, padB:16 };
+const CH = { W:320, H:140, padL:28, padR:12, padT:10, padB:30 };
 const chartY = v => CH.padT + (1 - v/10) * (CH.H - CH.padT - CH.padB);
 
 function smoothPath(pts){
@@ -1332,7 +1334,17 @@ function buildCharts(){
     const dots = document.createElementNS(SVG_NS,"g");
     dots.setAttribute("fill", TAGS[tag].color);
     svg.append(area, line, dots);
-    chartRefs[tag] = { card, now:card.querySelector(".chart-now"), area, line, dots };
+    const xLabels = document.createElementNS(SVG_NS,"g");
+    xLabels.setAttribute("class","ch-xlabels");
+    svg.appendChild(xLabels);
+    const axisNote = document.createElementNS(SVG_NS,"text");
+    axisNote.setAttribute("x", CH.W - CH.padR);
+    axisNote.setAttribute("y", CH.H - 3);
+    axisNote.setAttribute("class","ch-axisnote");
+    axisNote.setAttribute("text-anchor","end");
+    axisNote.textContent = "ход";
+    svg.appendChild(axisNote);
+    chartRefs[tag] = { card, now:card.querySelector(".chart-now"), area, line, dots, xLabels };
   });
 }
 
@@ -1357,6 +1369,18 @@ function drawChart(tag){
     c.setAttribute("r", i === pts.length-1 ? 3.2 : 1.6);
     if (i < pts.length-1) c.setAttribute("opacity",".7");
     r.dots.appendChild(c);
+  });
+  // Ось абсцисс: номера ходов под каждой точкой
+  const xlY = CH.padT + (CH.H - CH.padT - CH.padB) + 13;
+  r.xLabels.innerHTML = "";
+  vals.forEach((v,i)=>{
+    const t = document.createElementNS(SVG_NS,"text");
+    t.setAttribute("class","ch-xlabel");
+    t.setAttribute("y", xlY);
+    t.setAttribute("x", (n === 1 ? CH.padL + plotW/2 : CH.padL + i*(plotW/(n-1))).toFixed(1));
+    t.setAttribute("text-anchor", n === 1 ? "middle" : (i === 0 ? "start" : (i === n-1 ? "end" : "middle")));
+    t.textContent = i + 1;
+    r.xLabels.appendChild(t);
   });
 }
 
